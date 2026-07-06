@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enrollment & Course Catalog - LMSPS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="../index.html"><i class="bi bi-mortarboard-fill me-2"></i>LMSPS</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="../index.html"><i class="bi bi-house me-1"></i>Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link active" href="enrollment.html">Enrollment</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Schedule</a></li>
+                <li class="nav-item"><a class="nav-link" href="content.html">Content</a></li>
+                <li class="nav-item"><a class="nav-link" href="assessment.html">Assessment</a></li>
+                <li class="nav-item"><a class="nav-link" href="attendance.html">Attendance</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <div class="page-header">
+        <h3><i class="bi bi-person-plus-fill text-primary me-2"></i>Student Enrollment &amp; Course Catalog</h3>
+        <p class="text-muted mb-0">Manage students and course offerings</p>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="enrollmentTabs">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#students"><i class="bi bi-people me-1"></i>Students</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#courses"><i class="bi bi-book me-1"></i>Courses</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#enroll"><i class="bi bi-person-check me-1"></i>Enroll</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#instructors"><i class="bi bi-person-vcard me-1"></i>Instructors</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- STUDENTS TAB -->
+        <div class="tab-pane fade show active" id="students">
+            <div class="alert alert-info small d-flex align-items-center">
+                <i class="bi bi-info-circle me-2"></i>New students are added through the <strong class="mx-1">Enroll</strong> tab. This page is for viewing and editing existing students.
+            </div>
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4" id="editStudentCard" style="display:none">
+                        <div class="card-header bg-primary text-white"><i class="bi bi-pencil-square me-2"></i>Edit Student</div>
+                        <div class="card-body">
+                            <form id="studentForm">
+                                <input type="hidden" id="studentId">
+                                <div class="mb-3"><label class="form-label">Roll Number</label><input type="text" class="form-control" id="rollNumber" readonly></div>
+                                <div class="mb-3"><label class="form-label">Full Name *</label><input type="text" class="form-control" id="fullName" required></div>
+                                <div class="mb-3">
+                                    <label class="form-label">Program *</label>
+                                    <select class="form-select" id="program" required>
+                                        <option value="">-- Select --</option>
+                                        <option>Computer Science</option><option>Information Technology</option>
+                                        <option>Electrical Engineering</option><option>Mechanical Engineering</option>
+                                        <option>Business Administration</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Semester</label><input type="number" class="form-control" id="semester" min="1" max="8"></div>
+                                <div class="mb-3">
+                                    <label class="form-label">Status</label>
+                                    <select class="form-select" id="enrollmentStatus">
+                                        <option value="ACTIVE">ACTIVE</option><option value="GRADUATED">GRADUATED</option>
+                                        <option value="DROPPED">DROPPED</option><option value="ON_LEAVE">ON_LEAVE</option>
+                                    </select>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-save me-1"></i>Update</button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="resetStudentForm()">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-header"><i class="bi bi-funnel me-2"></i>Filter by Program</div>
+                        <div class="card-body">
+                            <select class="form-select" id="filterProgram" onchange="renderStudents()">
+                                <option value="">All Programs</option>
+                                <option>Computer Science</option><option>Information Technology</option>
+                                <option>Electrical Engineering</option><option>Mechanical Engineering</option>
+                                <option>Business Administration</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="mb-0">All Students</h5>
+                        <button class="btn btn-outline-primary btn-sm" onclick="loadStudents()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+                    </div>
+                    <div id="studentsTable"><div class="loading-spinner"><div class="spinner-border text-primary"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COURSES TAB -->
+        <div class="tab-pane fade" id="courses">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-success text-white"><i class="bi bi-book me-2"></i>Add Course</div>
+                        <div class="card-body">
+                            <form id="courseForm">
+                                <input type="hidden" id="courseId">
+                                <div class="mb-3"><label class="form-label">Course Code *</label><input type="text" class="form-control" id="courseCode" placeholder="e.g. CS101" required></div>
+                                <div class="mb-3"><label class="form-label">Course Name *</label><input type="text" class="form-control" id="courseName" required></div>
+                                <div class="mb-3"><label class="form-label">Credits</label><input type="number" class="form-control" id="credits" min="1" max="6"></div>
+                                <div class="mb-3"><label class="form-label">Max Capacity</label><input type="number" class="form-control" id="maxCapacity" min="1"></div>
+                                <div class="mb-3"><label class="form-label">Prerequisites</label><input type="text" class="form-control" id="prerequisites" placeholder="e.g. CS101"></div>
+                                <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control" id="description" rows="2"></textarea></div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success flex-fill"><i class="bi bi-save me-1"></i>Save</button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="resetCourseForm()">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="mb-0">All Courses</h5>
+                        <button class="btn btn-outline-success btn-sm" onclick="loadCourses()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+                    </div>
+                    <div id="coursesTable"><div class="loading-spinner"><div class="spinner-border text-success"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ENROLL TAB -->
+        <div class="tab-pane fade" id="enroll">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-info text-white"><i class="bi bi-person-plus-fill me-2"></i>Enroll New Student (auto-generated ID)</div>
+                        <div class="card-body">
+                            <p class="text-muted small">A unique Student ID / roll number is auto-generated from the selected course.</p>
+                            <form id="newEnrollForm">
+                                <div class="mb-3"><label class="form-label">Full Name *</label><input type="text" class="form-control" id="ne_fullName" required></div>
+                                <div class="mb-3">
+                                    <label class="form-label">Program *</label>
+                                    <select class="form-select" id="ne_program" required>
+                                        <option value="">-- Select --</option>
+                                        <option>Computer Science</option><option>Information Technology</option>
+                                        <option>Electrical Engineering</option><option>Mechanical Engineering</option>
+                                        <option>Business Administration</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Semester *</label><input type="number" class="form-control" id="ne_semester" min="1" max="8" value="1" required></div>
+                                <div class="mb-3"><label class="form-label">Course *</label><select class="form-select" id="ne_course" required><option value="">-- Select Course --</option></select></div>
+                                <button type="submit" class="btn btn-info text-white w-100"><i class="bi bi-check2-circle me-1"></i>Enroll &amp; Generate Login</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-secondary text-white"><i class="bi bi-person-check-fill me-2"></i>Enroll Existing Student</div>
+                        <div class="card-body">
+                            <p class="text-muted small">Enroll an already-registered student into an additional course.</p>
+                            <form id="existingEnrollForm">
+                                <div class="mb-3"><label class="form-label">Student *</label><select class="form-select" id="ee_student" required><option value="">-- Select Student --</option></select></div>
+                                <div class="mb-3"><label class="form-label">Course *</label><select class="form-select" id="ee_course" required><option value="">-- Select Course --</option></select></div>
+                                <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-check2-circle me-1"></i>Enroll &amp; Generate Login</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-warning text-dark"><i class="bi bi-person-badge-fill me-2"></i>Generate Instructor Login</div>
+                        <div class="card-body">
+                            <p class="text-muted small">Create an instructor account and assign courses in one step.</p>
+                            <form id="instructorForm">
+                                <div class="mb-3"><label class="form-label">Full Name *</label><input type="text" class="form-control" id="i_displayName" required></div>
+                                <div class="mb-3"><label class="form-label">Username *</label><input type="text" class="form-control" id="i_username" required></div>
+                                <div class="mb-3"><label class="form-label">Password *</label><input type="text" class="form-control" id="i_password" minlength="4" required></div>
+                                <div class="mb-3">
+                                    <label class="form-label">Assigned Courses *</label>
+                                    <select class="form-select" id="i_courseCodes" multiple required style="min-height: 120px;"></select>
+                                    <small class="text-muted">Hold Ctrl to select multiple courses.</small>
+                                </div>
+                                <button type="submit" class="btn btn-warning text-dark w-100"><i class="bi bi-key me-1"></i>Create Instructor Login</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="instructors">
+            <div class="card shadow-sm mt-1">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-person-vcard me-2"></i>Instructor Accounts</span>
+                    <button class="btn btn-sm btn-outline-warning" onclick="loadInstructors()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="instructorsTable"><div class="loading-spinner"><div class="spinner-border text-warning"></div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Credentials Modal -->
+<div class="modal fade" id="credsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Student Enrolled Successfully</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning small mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Share these login credentials with the student. The password is shown only once.</div>
+                <dl class="row mb-0">
+                    <dt class="col-5">Student ID</dt><dd class="col-7" id="cm_studentId">—</dd>
+                    <dt class="col-5">Roll Number</dt><dd class="col-7" id="cm_rollNumber">—</dd>
+                    <dt class="col-5">Full Name</dt><dd class="col-7" id="cm_fullName">—</dd>
+                    <dt class="col-5">Course</dt><dd class="col-7" id="cm_course">—</dd>
+                    <dt class="col-5">Login Username</dt><dd class="col-7"><code id="cm_username" class="fs-6">—</code></dd>
+                    <dt class="col-5">Password</dt><dd class="col-7"><code id="cm_password" class="fs-6">—</code></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="copyCreds()"><i class="bi bi-clipboard me-1"></i>Copy</button>
+                <button type="button" class="btn btn-success" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Instructor Credentials Modal -->
+<div class="modal fade" id="instructorCredsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-person-badge me-2"></i>Instructor Login Generated</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning small mb-3"><i class="bi bi-exclamation-triangle me-1"></i>Share these credentials securely with the instructor.</div>
+                <dl class="row mb-0">
+                    <dt class="col-5">Teacher ID</dt><dd class="col-7" id="im_teacherId">—</dd>
+                    <dt class="col-5">Full Name</dt><dd class="col-7" id="im_displayName">—</dd>
+                    <dt class="col-5">Username</dt><dd class="col-7"><code id="im_username">—</code></dd>
+                    <dt class="col-5">Password</dt><dd class="col-7"><code id="im_password">—</code></dd>
+                    <dt class="col-5">Courses</dt><dd class="col-7" id="im_courses">—</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="copyInstructorCreds()"><i class="bi bi-clipboard me-1"></i>Copy</button>
+                <button type="button" class="btn btn-warning text-dark" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-white text-center py-3 mt-5"><small>LMSPS &copy; 2026</small></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const BASE = `${API_BASE}/api/enrollment`;
+let allStudents = [];
+
+async function loadStudents() {
+    allStudents = await apiFetch(`${BASE}/students`).catch(e => { showToast(e.message, 'danger'); return []; });
+    renderStudents();
+}
+
+function renderStudents() {
+    const program = document.getElementById('filterProgram')?.value || '';
+    const data = program ? allStudents.filter(s => s.program === program) : allStudents;
+    renderTable('studentsTable',
+        [
+            { key: 'studentId', label: 'ID' },
+            { key: 'rollNumber', label: 'Roll No' },
+            { key: 'fullName', label: 'Full Name' },
+            { key: 'program', label: 'Program' },
+            { key: 'semester', label: 'Sem' },
+            { key: 'enrollmentStatus', label: 'Status', type: 'badge' }
+        ],
+        data,
+        item => `
+            <button class="btn btn-sm btn-outline-primary me-1" onclick="editStudent(${item.studentId})"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${item.studentId})"><i class="bi bi-trash"></i></button>
+        `
+    );
+}
+
+document.getElementById('studentForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('studentId').value;
+    if (!id) { showToast('Select a student to edit first.', 'warning'); return; }
+    const payload = {
+        rollNumber: document.getElementById('rollNumber').value,
+        fullName: document.getElementById('fullName').value,
+        program: document.getElementById('program').value,
+        semester: parseInt(document.getElementById('semester').value) || 1,
+        enrollmentStatus: document.getElementById('enrollmentStatus').value
+    };
+    try {
+        await apiFetch(`${BASE}/students/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        showToast('Student updated successfully!');
+        resetStudentForm();
+        loadStudents();
+    } catch(err) { showToast(err.message, 'danger'); }
+});
+
+async function editStudent(id) {
+    const s = await apiFetch(`${BASE}/students/${id}`);
+    document.getElementById('studentId').value = s.studentId;
+    document.getElementById('rollNumber').value = s.rollNumber;
+    document.getElementById('fullName').value = s.fullName;
+    document.getElementById('program').value = s.program;
+    document.getElementById('semester').value = s.semester;
+    document.getElementById('enrollmentStatus').value = s.enrollmentStatus;
+    document.getElementById('editStudentCard').style.display = '';
+    document.querySelector('#enrollmentTabs button:first-child').click();
+    window.scrollTo(0, 0);
+}
+
+async function deleteStudent(id) {
+    if (!confirmDelete()) return;
+    try {
+        await apiFetch(`${BASE}/students/${id}`, { method: 'DELETE' });
+        showToast('Student deleted!');
+        loadStudents();
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+function resetStudentForm() {
+    document.getElementById('studentForm').reset();
+    document.getElementById('studentId').value = '';
+    document.getElementById('editStudentCard').style.display = 'none';
+}
+
+async function loadCourses() {
+    const data = await apiFetch(`${BASE}/courses`).catch(e => { showToast(e.message, 'danger'); return []; });
+    renderTable('coursesTable',
+        [
+            { key: 'courseId', label: 'ID' },
+            { key: 'courseCode', label: 'Code' },
+            { key: 'courseName', label: 'Course Name' },
+            { key: 'credits', label: 'Credits' },
+            { key: 'maxCapacity', label: 'Capacity' },
+            { key: 'prerequisites', label: 'Prerequisites' }
+        ],
+        data,
+        item => `
+            <button class="btn btn-sm btn-outline-success me-1" onclick="editCourse(${item.courseId})"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteCourse(${item.courseId})"><i class="bi bi-trash"></i></button>
+        `
+    );
+}
+
+document.getElementById('courseForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('courseId').value;
+    const payload = {
+        courseCode: document.getElementById('courseCode').value,
+        courseName: document.getElementById('courseName').value,
+        credits: parseInt(document.getElementById('credits').value) || 3,
+        maxCapacity: parseInt(document.getElementById('maxCapacity').value) || 30,
+        prerequisites: document.getElementById('prerequisites').value,
+        description: document.getElementById('description').value
+    };
+    try {
+        if (id) {
+            await apiFetch(`${BASE}/courses/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+            showToast('Course updated!');
+        } else {
+            await apiFetch(`${BASE}/courses`, { method: 'POST', body: JSON.stringify(payload) });
+            showToast('Course added!');
+        }
+        resetCourseForm();
+        loadCourses();
+    } catch(err) { showToast(err.message, 'danger'); }
+});
+
+async function editCourse(id) {
+    const c = await apiFetch(`${BASE}/courses/${id}`);
+    document.getElementById('courseId').value = c.courseId;
+    document.getElementById('courseCode').value = c.courseCode;
+    document.getElementById('courseName').value = c.courseName;
+    document.getElementById('credits').value = c.credits;
+    document.getElementById('maxCapacity').value = c.maxCapacity;
+    document.getElementById('prerequisites').value = c.prerequisites || '';
+    document.getElementById('description').value = c.description || '';
+    document.querySelector('#enrollmentTabs button:nth-child(2)').click();
+    window.scrollTo(0, 0);
+}
+
+async function deleteCourse(id) {
+    if (!confirmDelete()) return;
+    try {
+        await apiFetch(`${BASE}/courses/${id}`, { method: 'DELETE' });
+        showToast('Course deleted!');
+        loadCourses();
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+function resetCourseForm() {
+    document.getElementById('courseForm').reset();
+    document.getElementById('courseId').value = '';
+}
+
+let lastCreds = null;
+let lastInstructorCreds = null;
+
+async function loadEnrollOptions() {
+    try {
+        const [courses, students] = await Promise.all([apiFetch(`${BASE}/courses`), apiFetch(`${BASE}/students`)]);
+        const courseOpts = '<option value="">-- Select Course --</option>' +
+            (courses || []).map(c => `<option value="${c.courseCode}">${c.courseCode} — ${c.courseName}</option>`).join('');
+        document.getElementById('ne_course').innerHTML = courseOpts;
+        document.getElementById('ee_course').innerHTML = courseOpts;
+        document.getElementById('ee_student').innerHTML = '<option value="">-- Select Student --</option>' +
+            (students || []).map(s => `<option value="${s.studentId}">${s.rollNumber} — ${s.fullName}</option>`).join('');
+        const instructorCourseSelect = document.getElementById('i_courseCodes');
+        if (instructorCourseSelect) {
+            instructorCourseSelect.innerHTML = (courses || [])
+                .map(c => `<option value="${c.courseCode}">${c.courseCode} — ${c.courseName}</option>`).join('');
+        }
+    } catch (err) { showToast(err.message, 'danger'); }
+}
+
+async function loadInstructors() {
+    const data = await apiFetch(`${API_BASE}/api/auth/instructors`).catch(e => { showToast(e.message, 'danger'); return []; });
+    renderTable('instructorsTable',
+        [
+            { key: 'teacherId', label: 'Teacher ID' },
+            { key: 'displayName', label: 'Full Name' },
+            { key: 'username', label: 'Username' },
+            { key: 'courseCodes', label: 'Assigned Courses' }
+        ],
+        (data || []).map(i => ({
+            ...i,
+            courseCodes: Array.isArray(i.courseCodes) && i.courseCodes.length ? i.courseCodes.join(', ') : '—'
+        }))
+    );
+}
+
+function showCredentials(creds) {
+    lastCreds = creds;
+    document.getElementById('cm_studentId').textContent = creds.studentId ?? '—';
+    document.getElementById('cm_rollNumber').textContent = creds.rollNumber ?? '—';
+    document.getElementById('cm_fullName').textContent = creds.fullName ?? '—';
+    document.getElementById('cm_course').textContent = creds.courseCode ?? '—';
+    document.getElementById('cm_username').textContent = creds.username ?? '—';
+    document.getElementById('cm_password').textContent = creds.password ?? '—';
+    new bootstrap.Modal(document.getElementById('credsModal')).show();
+}
+
+function copyCreds() {
+    if (!lastCreds) return;
+    const text = `Student ID: ${lastCreds.studentId}\nRoll: ${lastCreds.rollNumber}\nName: ${lastCreds.fullName}\nCourse: ${lastCreds.courseCode}\nUsername: ${lastCreds.username}\nPassword: ${lastCreds.password}`;
+    navigator.clipboard.writeText(text).then(() => showToast('Credentials copied!'));
+}
+
+function showInstructorCredentials(payload) {
+    lastInstructorCreds = payload;
+    document.getElementById('im_teacherId').textContent = payload.teacherId || '—';
+    document.getElementById('im_displayName').textContent = payload.displayName || '—';
+    document.getElementById('im_username').textContent = payload.username || '—';
+    document.getElementById('im_password').textContent = payload.password || '—';
+    document.getElementById('im_courses').textContent = (payload.courseCodes || []).join(', ') || '—';
+    new bootstrap.Modal(document.getElementById('instructorCredsModal')).show();
+}
+
+function copyInstructorCreds() {
+    if (!lastInstructorCreds) return;
+    const text = `Teacher ID: ${lastInstructorCreds.teacherId}\nName: ${lastInstructorCreds.displayName}\nUsername: ${lastInstructorCreds.username}\nPassword: ${lastInstructorCreds.password}\nCourses: ${(lastInstructorCreds.courseCodes || []).join(', ')}`;
+    navigator.clipboard.writeText(text).then(() => showToast('Instructor credentials copied!'));
+}
+
+document.getElementById('newEnrollForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+        fullName: document.getElementById('ne_fullName').value,
+        program: document.getElementById('ne_program').value,
+        semester: parseInt(document.getElementById('ne_semester').value) || 1,
+        courseCode: document.getElementById('ne_course').value
+    };
+    try {
+        const creds = await apiFetch(`${BASE}/enrollments/new-student`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Student enrolled successfully!');
+        showCredentials(creds);
+        e.target.reset();
+        loadStudents();
+        loadEnrollOptions();
+    } catch (err) { showToast(err.message, 'danger'); }
+});
+
+document.getElementById('existingEnrollForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+        studentId: parseInt(document.getElementById('ee_student').value),
+        courseCode: document.getElementById('ee_course').value
+    };
+    try {
+        const creds = await apiFetch(`${BASE}/enrollments`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Student enrolled successfully!');
+        showCredentials(creds);
+        e.target.reset();
+    } catch (err) { showToast(err.message, 'danger'); }
+});
+
+document.getElementById('instructorForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const courseCodes = Array.from(document.getElementById('i_courseCodes').selectedOptions).map(o => o.value).filter(Boolean);
+    if (courseCodes.length === 0) { showToast('Select at least one course for instructor.', 'warning'); return; }
+    const password = document.getElementById('i_password').value;
+    const payload = {
+        username: document.getElementById('i_username').value,
+        password,
+        displayName: document.getElementById('i_displayName').value,
+        courseCodes
+    };
+    try {
+        const created = await apiFetch(`${API_BASE}/api/auth/instructors`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Instructor login generated successfully!');
+        showInstructorCredentials({ ...created, password, courseCodes });
+        e.target.reset();
+        loadEnrollOptions();
+        loadInstructors();
+    } catch (err) { showToast(err.message, 'danger'); }
+});
+
+loadStudents();
+document.getElementById('enrollmentTabs').addEventListener('shown.bs.tab', e => {
+    if (e.target.dataset.bsTarget === '#courses') loadCourses();
+    if (e.target.dataset.bsTarget === '#students') loadStudents();
+    if (e.target.dataset.bsTarget === '#enroll') loadEnrollOptions();
+    if (e.target.dataset.bsTarget === '#instructors') loadInstructors();
+});
+</script>
+</body>
+</html>
+
