@@ -39,6 +39,7 @@ public class ContentService {
         return submissionRepository.save(submission);
     }
 
+
     public AssignmentSubmission evaluateSubmission(Long id, String feedback, Double marks, Double plagiarism) {
         AssignmentSubmission s = submissionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Submission not found: " + id));

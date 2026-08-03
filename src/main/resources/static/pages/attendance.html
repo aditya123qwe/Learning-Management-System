@@ -337,16 +337,31 @@ async function generateReport() {
                 <td>${c.courseCode}</td>
                 <td>${c.attendancePercentage}%</td>
                 <td>${c.presentCount}/${c.totalClasses}</td>
-                <td>${c.atRisk ? '⚠️ At Risk' : 'OK'}</td>
+                <td>${c.atRisk ? ' At Risk' : 'OK'}</td>
             </tr>`).join('');
         document.getElementById('reportResult').innerHTML = `
-            <div class="mt-2">
-                <strong>Courses Tracked: ${courses.length}</strong>
-                <table class="table table-sm table-bordered mt-1">
-                    <thead class="table-dark"><tr><th>Course</th><th>%</th><th>P/T</th><th>Status</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="4" class="text-center text-muted">No data</td></tr>'}</tbody>
-                </table>
-            </div>`;
+    <div class="mt-2">
+        <div class="alert alert-info p-2 mb-2">
+            <strong>Average CGPA:</strong>
+            ${res.averageCgpa ?? 0}
+        </div>
+
+        <strong>Courses Tracked: ${courses.length}</strong>
+
+        <table class="table table-sm table-bordered mt-1">
+            <thead class="table-dark">
+                <tr>
+                    <th>Course</th>
+                    <th>%</th>
+                    <th>P/T</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows || '<tr><td colspan="4" class="text-center text-muted">No data</td></tr>'}
+            </tbody>
+        </table>
+    </div>`;
     } catch(err) { showToast(err.message, 'danger'); }
 }
 

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance & Analytics - LMSPS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="../index.html"><i class="bi bi-mortarboard-fill me-2"></i>LMSPS</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="../index.html">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="enrollment.html">Enrollment</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Schedule</a></li>
+                <li class="nav-item"><a class="nav-link" href="content.html">Content</a></li>
+                <li class="nav-item"><a class="nav-link" href="assessment.html">Assessment</a></li>
+                <li class="nav-item"><a class="nav-link active" href="attendance.html">Attendance</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <div class="page-header" style="border-left-color: #334155">
+        <h3><i class="bi bi-check2-square text-primary me-2"></i>Attendance Tracking &amp; Performance Analytics</h3>
+        <p class="text-muted mb-0">Mark attendance, compute % and flag at-risk students | Service: <span class="badge bg-danger">localhost:8085</span> | <span class="badge bg-info text-dark"><i class="bi bi-diagram-3"></i> Uses Feign → Enrollment :8081</span></p>
+    </div>
+
+    <!-- Analytics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light text-dark"><i class="bi bi-percent me-2"></i>Attendance % Lookup</div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small">Student</label>
+                            <select class="form-select form-select-sm" id="lookupStudentId">
+                                <option value="">-- Select Student --</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Course</label>
+                            <select class="form-select form-select-sm" id="lookupCourse">
+                                <option value="">-- Select Course --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-2 w-100" onclick="lookupPercentage()"><i class="bi bi-search me-1"></i>Check</button>
+                    <div id="percentageResult" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light text-dark"><i class="bi bi-exclamation-triangle me-2"></i>At-Risk Students</div>
+                <div class="card-body">
+                    <label class="form-label small">Course</label>
+                    <select class="form-select form-select-sm mb-2" id="atRiskCourse">
+                        <option value="">-- Select Course --</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm w-100" onclick="findAtRiskStudents()"><i class="bi bi-flag me-1"></i>Flag At-Risk (&lt;75%)</button>
+                    <div id="atRiskResult" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light text-dark"><i class="bi bi-bar-chart me-2"></i>Performance Report</div>
+                <div class="card-body">
+                    <label class="form-label small">Student</label>
+                    <select class="form-select form-select-sm mb-2" id="reportStudentId">
+                        <option value="">-- Select Student --</option>
+                    </select>
+                    <label class="form-label small">Course (optional)</label>
+                    <select class="form-select form-select-sm mb-2" id="reportCourse">
+                        <option value="">All Courses</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm w-100" onclick="generateReport()"><i class="bi bi-file-text me-1"></i>Generate Report</button>
+                    <div id="reportResult" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="attendanceTabs">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#markTab">
+            <i class="bi bi-pencil me-1"></i>Mark Attendance</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#recordsTab">
+            <i class="bi bi-list-check me-1"></i>All Records</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- MARK ATTENDANCE TAB -->
+        <div class="tab-pane fade show active" id="markTab">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white"><i class="bi bi-check2 me-2"></i>Mark Attendance</div>
+                        <div class="card-body">
+                            <form id="attendanceForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Student * <small class="text-muted">(Feign → Enrollment)</small></label>
+                                    <select class="form-select" id="attStudentId" required>
+                                        <option value="">-- Select Student --</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Course Code *</label>
+                                    <select class="form-select" id="attCourseCode" required>
+                                        <option value="">-- Select Course --</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Class Date *</label>
+                                    <input type="date" class="form-control" id="classDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Status</label>
+                                    <select class="form-select" id="attendanceStatus">
+                                        <option value="PRESENT">PRESENT</option>
+                                        <option value="ABSENT">ABSENT</option>
+                                        <option value="LATE">LATE</option>
+                                        <option value="EXCUSED">EXCUSED</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Remarks</label>
+                                    <input type="text" class="form-control" id="attRemarks">
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-save me-1"></i>Mark Attendance</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <h5 class="mb-3">Recent Attendance Records</h5>
+                    <div id="recentRecords"><div class="loading-spinner"><div class="spinner-border text-primary"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALL RECORDS TAB -->
+        <div class="tab-pane fade" id="recordsTab">
+            <div class="d-flex justify-content-between mb-3">
+                <h5>All Attendance Records</h5>
+                <div class="d-flex gap-2">
+                    <input type="number" class="form-control form-control-sm" id="filterStudent" placeholder="Student ID" style="width:120px">
+                    <input type="text" class="form-control form-control-sm" id="filterCourse" placeholder="Course Code" style="width:120px">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="filterRecords()"><i class="bi bi-search"></i></button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="loadRecords()"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+            </div>
+            <div id="allRecordsTable"><div class="loading-spinner"><div class="spinner-border text-primary"></div></div></div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-white text-center py-3 mt-5"><small>LMSPS &copy; 2026</small></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const BASE = `${API_BASE}/api/attendance`;
+const STUDENT_VIEW = isStudent() && !isAdmin() && !isInstructor();
+const INSTRUCTOR_VIEW = isInstructor() && !isAdmin();
+const MY_ID = currentProfile()?.studentId;
+let scopedCourses = [];
+const studentNameCache = new Map();
+
+function normalizedCode(value) {
+    return String(value || '').trim().toUpperCase();
+}
+
+async function enrichAttendanceNames(records) {
+    const data = Array.isArray(records) ? records : [];
+    const missing = data.filter(r => !r?.studentName && r?.studentId != null).map(r => String(r.studentId));
+    if (missing.length === 0) return data;
+
+    const me = currentProfile();
+    if (me?.studentId != null && me?.displayName) {
+        studentNameCache.set(String(me.studentId), me.displayName);
+    }
+
+    // Load once and cache for all attendance views.
+    if (studentNameCache.size === 0) {
+        const students = await getAllStudentsList();
+        (students || []).forEach(s => {
+            if (s?.studentId != null && s?.fullName) {
+                studentNameCache.set(String(s.studentId), s.fullName);
+            }
+        });
+    }
+
+    data.forEach(r => {
+        if (!r?.studentName && r?.studentId != null) {
+            r.studentName = studentNameCache.get(String(r.studentId)) || r.studentName || '';
+        }
+    });
+    return data;
+}
+
+async function loadRecentRecords() {
+    const url = STUDENT_VIEW && MY_ID ? `${BASE}/records/student/${MY_ID}` : `${BASE}/records`;
+    let data = await apiFetch(url).catch(e => { showToast(e.message,'danger'); return []; });
+    if (INSTRUCTOR_VIEW) {
+        const scopedSet = new Set((scopedCourses || []).map(course => normalizedCode(course.courseCode)));
+        data = (data || []).filter(x => scopedSet.has(normalizedCode(x.courseCode)));
+    }
+    data = await enrichAttendanceNames(data);
+    const recent = data.slice(-10).reverse();
+    renderTable('recentRecords',
+        [
+            { key: 'attendanceId', label: 'ID' },
+            { key: 'studentId', label: 'Student ID' },
+            { key: 'studentName', label: 'Name' },
+            { key: 'courseCode', label: 'Course' },
+            { key: 'classDate', label: 'Date' },
+            { key: 'attendanceStatus', label: 'Status', type: 'badge' }
+        ],
+        recent, null
+    );
+}
+
+async function loadRecords(url) {
+    if (!url && STUDENT_VIEW && MY_ID) url = `${BASE}/records/student/${MY_ID}`;
+    let data = await apiFetch(url || `${BASE}/records`).catch(e => { showToast(e.message,'danger'); return []; });
+    if (INSTRUCTOR_VIEW) {
+        const scopedSet = new Set((scopedCourses || []).map(course => normalizedCode(course.courseCode)));
+        data = (data || []).filter(x => scopedSet.has(normalizedCode(x.courseCode)));
+    }
+    data = await enrichAttendanceNames(data);
+    renderTable('allRecordsTable',
+        [
+            { key: 'attendanceId', label: 'ID' },
+            { key: 'studentId', label: 'Student ID' },
+            { key: 'studentName', label: 'Name' },
+            { key: 'courseCode', label: 'Course' },
+            { key: 'classDate', label: 'Date' },
+            { key: 'attendanceStatus', label: 'Status', type: 'badge' },
+            { key: 'remarks', label: 'Remarks' }
+        ],
+        data,
+        STUDENT_VIEW ? null : item => `<button class="btn btn-sm btn-outline-danger" onclick="deleteRecord(${item.attendanceId})"><i class="bi bi-trash"></i></button>`
+    );
+}
+
+async function filterRecords() {
+    const studentId = document.getElementById('filterStudent').value;
+    const courseCode = document.getElementById('filterCourse').value.trim();
+    let url = `${BASE}/records`;
+    if (studentId) url = `${BASE}/records/student/${studentId}`;
+    else if (courseCode) url = `${BASE}/records/course/${courseCode}`;
+    loadRecords(url);
+}
+
+document.getElementById('attendanceForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const selectedId = document.getElementById('attStudentId').value;
+    const selectedLabel = document.getElementById('attStudentId').selectedOptions?.[0]?.textContent || '';
+    if (selectedId && selectedLabel.includes('—')) {
+        const inferredName = selectedLabel.split('—').slice(1).join('—').trim();
+        if (inferredName) {
+            studentNameCache.set(String(selectedId), inferredName);
+        }
+    }
+
+    const payload = {
+        studentId: Number.parseInt(document.getElementById('attStudentId').value),
+        courseCode: document.getElementById('attCourseCode').value,
+        classDate: document.getElementById('classDate').value,
+        attendanceStatus: document.getElementById('attendanceStatus').value,
+        remarks: document.getElementById('attRemarks').value
+    };
+    try {
+        await apiFetch(`${BASE}/records`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Attendance marked!');
+        document.getElementById('attendanceForm').reset();
+        await initializeStaffDropdowns(scopedCourses);
+        loadRecentRecords();
+    } catch(err) { showToast(err.message, 'danger'); }
+});
+
+async function deleteRecord(id) {
+    if (!confirmDelete()) return;
+    await apiFetch(`${BASE}/records/${id}`, { method: 'DELETE' });
+    showToast('Record deleted!');
+    loadRecentRecords();
+    loadRecords();
+}
+
+async function lookupPercentage() {
+    const sid = document.getElementById('lookupStudentId').value;
+    const course = document.getElementById('lookupCourse').value;
+    if (!sid || !course) { showToast('Select student and course', 'warning'); return; }
+    try {
+        const res = await apiFetch(`${BASE}/percentage?studentId=${sid}&courseCode=${course}`);
+        const color = res.atRisk ? 'danger' : 'success';
+        document.getElementById('percentageResult').innerHTML = `
+            <div class="alert alert-${color} p-2 mb-0 small">
+                <strong>${res.attendancePercentage}%</strong> | ${res.presentCount}/${res.totalClasses} classes
+                ${res.atRisk ? '<br><i class="bi bi-exclamation-triangle"></i> <strong>AT RISK!</strong>' : '<br><i class="bi bi-check-circle"></i> Good standing'}
+            </div>`;
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+async function findAtRiskStudents() {
+    const course = document.getElementById('atRiskCourse').value;
+    if (!course) { showToast('Select course', 'warning'); return; }
+    try {
+        const data = await apiFetch(`${BASE}/at-risk/${course}`);
+        if (data.length === 0) {
+            document.getElementById('atRiskResult').innerHTML = '<div class="alert alert-success p-2 mb-0 small">No at-risk students!</div>';
+        } else {
+            const rows = data.map(s => `<li class="list-group-item p-2 small">Student ${s.studentId}: <strong>${s.attendancePercentage}%</strong></li>`).join('');
+            document.getElementById('atRiskResult').innerHTML = `<ul class="list-group mt-1">${rows}</ul>`;
+        }
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+async function generateReport() {
+    const sid = document.getElementById('reportStudentId').value;
+    const selectedCourse = document.getElementById('reportCourse').value;
+    if (!sid) { showToast('Select student', 'warning'); return; }
+    try {
+        const res = await apiFetch(`${BASE}/report/${sid}`);
+        let courses = res.courseWiseAttendance || [];
+        if (selectedCourse) {
+            courses = courses.filter(c => c.courseCode === selectedCourse);
+        }
+        const rows = courses.map(c => `
+            <tr class="${c.atRisk ? 'table-danger' : ''}">
+                <td>${c.courseCode}</td>
+                <td>${c.attendancePercentage}%</td>
+                <td>${c.presentCount}/${c.totalClasses}</td>
+                <td>${c.atRisk ? '⚠️ At Risk' : 'OK'}</td>
+            </tr>`).join('');
+        document.getElementById('reportResult').innerHTML = `
+            <div class="mt-2">
+                <strong>Courses Tracked: ${courses.length}</strong>
+                <table class="table table-sm table-bordered mt-1">
+                    <thead class="table-dark"><tr><th>Course</th><th>%</th><th>P/T</th><th>Status</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="4" class="text-center text-muted">No data</td></tr>'}</tbody>
+                </table>
+            </div>`;
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+async function loadStudentsForCourse(courseCode, targetIds) {
+    const students = await getStudentsByCourse(courseCode);
+    (students || []).forEach(s => {
+        if (s?.studentId != null && s?.fullName) {
+            studentNameCache.set(String(s.studentId), s.fullName);
+        }
+    });
+    targetIds.forEach(id => populateStudentDropdown(id, students));
+}
+
+function bindCourseStudentMapping(courseSelectId, targetStudentIds) {
+    const sel = document.getElementById(courseSelectId);
+    if (!sel || sel.dataset.boundCourseStudent) return;
+    sel.dataset.boundCourseStudent = '1';
+    sel.addEventListener('change', () => {
+        const code = sel.value;
+        if (!code) {
+            targetStudentIds.forEach(id => populateStudentDropdown(id, []));
+            return;
+        }
+        loadStudentsForCourse(code, targetStudentIds);
+    });
+}
+
+async function initializeStaffDropdowns(courses) {
+    ['attCourseCode', 'lookupCourse', 'atRiskCourse'].forEach(id => populateCourseDropdown(id, courses));
+    populateCourseDropdown('reportCourse', courses);
+
+    const reportSel = document.getElementById('reportCourse');
+    if (reportSel && !reportSel.querySelector('option[value=""]')) {
+        reportSel.insertAdjacentHTML('afterbegin', '<option value="">All Courses</option>');
+    } else if (reportSel) {
+        reportSel.options[0].text = 'All Courses';
+    }
+
+    bindCourseStudentMapping('attCourseCode', ['attStudentId']);
+    bindCourseStudentMapping('lookupCourse', ['lookupStudentId']);
+    bindCourseStudentMapping('reportCourse', ['reportStudentId']);
+
+    const firstCourse = courses?.[0]?.courseCode || '';
+    const attSel = document.getElementById('attCourseCode');
+    const lookupSel = document.getElementById('lookupCourse');
+    const reportSelCourse = document.getElementById('reportCourse');
+
+    if (firstCourse) {
+        if (attSel) attSel.value = firstCourse;
+        if (lookupSel) lookupSel.value = firstCourse;
+        // report keeps "All Courses" default unless explicitly changed.
+        await loadStudentsForCourse(firstCourse, ['attStudentId', 'lookupStudentId', 'reportStudentId']);
+    } else {
+        ['attStudentId', 'lookupStudentId', 'reportStudentId'].forEach(id => populateStudentDropdown(id, []));
+    }
+}
+
+// Set today's date as default
+document.getElementById('classDate').value = new Date().toISOString().split('T')[0];
+
+async function initAttendance() {
+    const allCourses = await getAllCourses();
+
+    if (STUDENT_VIEW) {
+        document.getElementById('attendanceForm')?.closest('.card')?.remove();
+        document.querySelector('.card-header.bg-warning')?.closest('.col-md-4')?.remove();
+
+        const mineCodes = await getStudentCourseCodes();
+        scopedCourses = allCourses.filter(c => mineCodes.includes(c.courseCode));
+        ['lookupCourse', 'atRiskCourse'].forEach(id => populateCourseDropdown(id, scopedCourses));
+        populateCourseDropdown('reportCourse', scopedCourses);
+        const reportSel = document.getElementById('reportCourse');
+        if (reportSel && !reportSel.querySelector('option[value=""]')) {
+            reportSel.insertAdjacentHTML('afterbegin', '<option value="">All Courses</option>');
+        } else if (reportSel) {
+            reportSel.options[0].text = 'All Courses';
+        }
+
+        const me = { studentId: MY_ID, rollNumber: String(MY_ID), fullName: currentProfile()?.displayName || 'Me' };
+        ['lookupStudentId', 'reportStudentId'].forEach(id => populateStudentDropdown(id, [me]));
+        document.getElementById('filterStudent').value = MY_ID || '';
+        document.getElementById('filterStudent').readOnly = true;
+    } else {
+        if (INSTRUCTOR_VIEW) {
+            const taughtCodes = await getInstructorCourseCodes();
+            const taughtSet = new Set((taughtCodes || []).map(normalizedCode));
+            scopedCourses = allCourses.filter(c => taughtSet.has(normalizedCode(c.courseCode)));
+            if (scopedCourses.length === 0) {
+                showToast('No mapped courses found for this instructor. Check faculty name in schedule records.', 'warning');
+                document.getElementById('atRiskResult').innerHTML =
+                    '<div class="alert alert-warning p-2 mb-0 small">No courses mapped to this instructor. Make sure <code>facultyName</code> in schedules matches this login.</div>';
+            }
+        } else {
+            scopedCourses = allCourses;
+        }
+
+        await initializeStaffDropdowns(scopedCourses);
+    }
+
+    loadRecentRecords();
+}
+initAttendance();
+
+document.getElementById('attendanceTabs').addEventListener('shown.bs.tab', e => {
+    if (e.target.dataset.bsTarget === '#recordsTab') loadRecords();
+    if (e.target.dataset.bsTarget === '#markTab') loadRecentRecords();
+});
+</script>
+</body>
+</html>
+

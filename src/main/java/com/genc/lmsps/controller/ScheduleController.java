@@ -24,8 +24,13 @@ public class ScheduleController {
     public ResponseEntity<?> createClassSchedule(
             @Valid @RequestBody ClassSchedule schedule) {
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(scheduleService.createSchedule(schedule));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(scheduleService.createSchedule(schedule));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
     }
 
 

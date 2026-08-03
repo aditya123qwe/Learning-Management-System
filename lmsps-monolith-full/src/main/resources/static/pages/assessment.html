@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assessment & Grading - LMSPS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="../index.html"><i class="bi bi-mortarboard-fill me-2"></i>LMSPS</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="../index.html">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="enrollment.html">Enrollment</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Schedule</a></li>
+                <li class="nav-item"><a class="nav-link" href="content.html">Content</a></li>
+                <li class="nav-item"><a class="nav-link active fw-bold" href="assessment.html">Assessment</a></li>
+                <li class="nav-item"><a class="nav-link" href="attendance.html">Attendance</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <div class="page-header" style="border-left-color: #334155">
+        <h3><i class="bi bi-clipboard-check-fill text-primary me-2"></i>Assessment, Grading &amp; Examination</h3>
+        <p class="text-muted mb-0">Schedule exams, record marks, compute grades | Service: <span class="badge bg-warning text-dark">localhost:8084</span> | <span class="badge bg-info text-dark"><i class="bi bi-diagram-3"></i> Uses Feign → Enrollment :8081</span></p>
+    </div>
+
+    <!-- Grade Calculator -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white"><i class="bi bi-calculator me-2"></i>Quick Grade Calculator</div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Marks Obtained</label>
+                    <input type="number" class="form-control" id="calcMarks" placeholder="e.g. 85">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Maximum Marks</label>
+                    <input type="number" class="form-control" id="calcMax" placeholder="e.g. 100">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-dark" onclick="calculateGrade()"><i class="bi bi-calculator me-1"></i>Calculate</button>
+                </div>
+                <div class="col-md-3" id="gradeResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="assessmentTabs">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#exams">
+            <i class="bi bi-calendar-event me-1"></i>Exams</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#results">
+            <i class="bi bi-trophy me-1"></i>Results</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- EXAMS TAB -->
+        <div class="tab-pane fade show active" id="exams">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-primary text-white"><i class="bi bi-calendar-plus me-2"></i>Schedule Exam</div>
+                        <div class="card-body">
+                            <form id="examForm">
+                                <input type="hidden" id="examId">
+                                <div class="mb-3">
+                                    <label class="form-label">Course Code *</label>
+                                    <select class="form-select" id="examCourseCode" required>
+                                        <option value="">-- Select Course --</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Course Name</label>
+                                    <input type="text" class="form-control" id="examCourseName" readonly placeholder="Auto-filled from course">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Exam Type</label>
+                                    <select class="form-select" id="examType">
+                                        <option>MID</option><option>FINAL</option><option>QUIZ</option><option>LAB</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Exam Date</label>
+                                    <input type="date" class="form-control" id="examDate">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Total Marks</label>
+                                    <input type="number" class="form-control" id="totalMarks">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Venue</label>
+                                    <input type="text" class="form-control" id="examVenue">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Invigilator</label>
+                                    <input type="text" class="form-control" id="invigilator">
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-save me-1"></i>Save</button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="resetExamForm()">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Scheduled Exams</h5>
+                        <button class="btn btn-outline-primary btn-sm" onclick="loadExams()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    </div>
+                    <div id="examsTable"><div class="loading-spinner"><div class="spinner-border text-primary"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS TAB -->
+        <div class="tab-pane fade" id="results">
+            <div class="row">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-success text-white"><i class="bi bi-pencil-square me-2"></i>Record Marks</div>
+                        <div class="card-body">
+                            <form id="resultForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Student * <small class="text-muted">(Feign validates with Enrollment)</small></label>
+                                    <select class="form-select" id="resStudentId" required>
+                                        <option value="">-- Select Student --</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Course Code *</label>
+                                    <select class="form-select" id="resCourseCode" required>
+                                        <option value="">-- Select Course --</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Marks Obtained</label>
+                                    <input type="number" class="form-control" id="resMarks" step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Max Marks</label>
+                                    <input type="number" class="form-control" id="resMaxMarks" step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Remarks</label>
+                                    <input type="text" class="form-control" id="resRemarks">
+                                </div>
+                                <button type="submit" class="btn btn-success w-100"><i class="bi bi-save me-1"></i>Record Marks</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Exam Results</h5>
+                        <button class="btn btn-outline-success btn-sm" onclick="loadResults()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    </div>
+                    <div id="resultsTable"><div class="loading-spinner"><div class="spinner-border text-success"></div></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-dark text-white text-center py-3 mt-5"><small>LMSPS &copy; 2026</small></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const BASE = `${API_BASE}/api/assessment`;
+const STUDENT_VIEW = isStudent() && !isAdmin() && !isInstructor();
+const INSTRUCTOR_VIEW = isInstructor() && !isAdmin() && !isRegistrar();
+let studentCourseCodes = [];
+let studentCourseCodeSet = new Set();
+let staffCourses = [];
+let allStudents = [];
+let studentsByCourse = new Map();
+let scopedCourseCodes = [];
+const resultStudentNameCache = new Map();
+
+function normalizedCode(value) {
+    return String(value || '').trim().toUpperCase();
+}
+
+async function enrichResultNames(records) {
+    const data = Array.isArray(records) ? records : [];
+    const missing = data.filter(r => !r?.studentName && r?.studentId != null);
+    if (missing.length === 0) return data;
+
+    if (resultStudentNameCache.size === 0) {
+        const students = await getAllStudentsList();
+        (students || []).forEach(s => {
+            if (s?.studentId != null && s?.fullName) {
+                resultStudentNameCache.set(String(s.studentId), s.fullName);
+            }
+        });
+    }
+
+    data.forEach(r => {
+        if (!r?.studentName && r?.studentId != null) {
+            r.studentName = resultStudentNameCache.get(String(r.studentId)) || r.studentName || '';
+        }
+    });
+    return data;
+}
+
+async function calculateGrade() {
+    const marks = document.getElementById('calcMarks').value;
+    const max = document.getElementById('calcMax').value;
+    if (!marks || !max) return;
+    try {
+        const res = await apiFetch(`${BASE}/grade?marks=${marks}&maxMarks=${max}`);
+        document.getElementById('gradeResult').innerHTML = `
+            <div class="alert alert-success mb-0 p-2">
+                Grade: <strong>${res.grade}</strong> &nbsp;|&nbsp;
+                GPA: <strong>${res.gpa}</strong> &nbsp;|&nbsp;
+                %: <strong>${res.percentage?.toFixed(1)}</strong>
+            </div>`;
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function loadExams() {
+    let data = await apiFetch(`${BASE}/exams`).catch(e => { showToast(e.message,'danger'); return []; });
+    if (STUDENT_VIEW) {
+        data = (data || []).filter(x => studentCourseCodeSet.has(String(x.courseCode || '').trim().toUpperCase()));
+    } else if (INSTRUCTOR_VIEW) {
+        const scopedSet = new Set((scopedCourseCodes || []).map(normalizedCode));
+        data = (data || []).filter(x => scopedSet.has(normalizedCode(x.courseCode)));
+    }
+    renderTable('examsTable',
+        [
+            { key: 'examId', label: 'ID' },
+            { key: 'courseCode', label: 'Course' },
+            { key: 'courseName', label: 'Name' },
+            { key: 'examType', label: 'Type' },
+            { key: 'examDate', label: 'Date' },
+            { key: 'totalMarks', label: 'Total Marks' },
+            { key: 'examVenue', label: 'Venue' }
+        ],
+        data,
+        STUDENT_VIEW ? null : item => `<button class="btn btn-sm btn-outline-danger" onclick="deleteExam(${item.examId})"><i class="bi bi-trash"></i></button>`
+    );
+}
+
+function getCourseCodeForStudent(studentId) {
+    for (const [courseCode, students] of studentsByCourse.entries()) {
+        if ((students || []).some(s => String(s.studentId) === String(studentId))) {
+            return courseCode;
+        }
+    }
+    return '';
+}
+
+async function refreshResultStudentsForSelectedCourse() {
+    const courseCode = document.getElementById('resCourseCode')?.value || '';
+    const studentSel = document.getElementById('resStudentId');
+    if (!studentSel) return;
+
+    if (!courseCode) {
+        // No course selected: show none to force proper course->student mapping.
+        populateStudentDropdown('resStudentId', []);
+        return;
+    }
+
+    let students = studentsByCourse.get(courseCode);
+    if (!students) {
+        students = await getStudentsByCourse(courseCode);
+        studentsByCourse.set(courseCode, students || []);
+    }
+    populateStudentDropdown('resStudentId', students || []);
+}
+
+function bindResultFormLinkage() {
+    const courseSel = document.getElementById('resCourseCode');
+    const studentSel = document.getElementById('resStudentId');
+    if (!courseSel || !studentSel) return;
+
+    if (!courseSel.dataset.boundStudents) {
+        courseSel.dataset.boundStudents = '1';
+        courseSel.addEventListener('change', refreshResultStudentsForSelectedCourse);
+    }
+
+    if (!studentSel.dataset.boundCourse) {
+        studentSel.dataset.boundCourse = '1';
+        studentSel.addEventListener('change', () => {
+            const sid = studentSel.value;
+            if (!sid) return;
+            const mapped = getCourseCodeForStudent(sid);
+            if (mapped && courseSel.value !== mapped) {
+                courseSel.value = mapped;
+            }
+        });
+    }
+}
+
+document.getElementById('examForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+        courseCode: document.getElementById('examCourseCode').value,
+        courseName: document.getElementById('examCourseName').value,
+        examType: document.getElementById('examType').value,
+        examDate: document.getElementById('examDate').value || null,
+        totalMarks: parseFloat(document.getElementById('totalMarks').value) || 100,
+        examVenue: document.getElementById('examVenue').value,
+        invigilator: document.getElementById('invigilator').value
+    };
+    try {
+        await apiFetch(`${BASE}/exams`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Exam scheduled!');
+        resetExamForm();
+        loadExams();
+    } catch(err) { showToast(err.message, 'danger'); }
+});
+
+async function deleteExam(id) {
+    if (!confirmDelete()) return;
+    await apiFetch(`${BASE}/exams/${id}`, { method: 'DELETE' });
+    showToast('Exam deleted!');
+    loadExams();
+}
+
+function resetExamForm() {
+    document.getElementById('examForm').reset();
+    document.getElementById('examId').value = '';
+}
+
+async function loadResults() {
+    let url = `${BASE}/results`;
+    if (STUDENT_VIEW && currentProfile()?.studentId) {
+        url = `${BASE}/results/student/${currentProfile().studentId}`;
+    }
+    let data = await apiFetch(url).catch(e => { showToast(e.message,'danger'); return []; });
+
+    // Student view: force-fill missing student names from current profile.
+    if (STUDENT_VIEW) {
+        const me = currentProfile();
+        if (me?.displayName) {
+            data = (data || []).map(item => ({
+                ...item,
+                studentName: item?.studentName || me.displayName
+            }));
+        }
+    }
+
+    if (INSTRUCTOR_VIEW) {
+        const scopedSet = new Set((scopedCourseCodes || []).map(normalizedCode));
+        data = (data || []).filter(x => scopedSet.has(normalizedCode(x.courseCode)));
+    }
+    data = await enrichResultNames(data);
+    renderTable('resultsTable',
+        [
+            { key: 'resultId', label: 'ID' },
+            { key: 'studentId', label: 'Student ID' },
+            { key: 'studentName', label: 'Student Name' },
+            { key: 'courseCode', label: 'Course' },
+            { key: 'marksObtained', label: 'Marks' },
+            { key: 'maxMarks', label: 'Max' },
+            { key: 'grade', label: 'Grade' },
+            { key: 'gpa', label: 'GPA' },
+            { key: 'resultStatus', label: 'Status', type: 'badge' }
+        ],
+        data,
+        STUDENT_VIEW ? null : item => `
+            <button class="btn btn-sm btn-outline-success me-1" onclick="publishResult(${item.resultId})" title="Publish"><i class="bi bi-send"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteResult(${item.resultId})"><i class="bi bi-trash"></i></button>
+        `
+    );
+}
+
+document.getElementById('resultForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const payload = {
+        studentId: Number.parseInt(document.getElementById('resStudentId').value),
+        courseCode: document.getElementById('resCourseCode').value,
+        marksObtained: parseFloat(document.getElementById('resMarks').value),
+        maxMarks: parseFloat(document.getElementById('resMaxMarks').value) || 100,
+        remarks: document.getElementById('resRemarks').value
+    };
+    try {
+        await apiFetch(`${BASE}/results`, { method: 'POST', body: JSON.stringify(payload) });
+        showToast('Marks recorded! Grade computed automatically.');
+        document.getElementById('resultForm').reset();
+        await refreshResultStudentsForSelectedCourse();
+        loadResults();
+    } catch(err) { showToast(err.message, 'danger'); }
+});
+
+async function publishResult(id) {
+    try {
+        await apiFetch(`${BASE}/results/${id}/publish`, { method: 'PUT' });
+        showToast('Result published!');
+        loadResults();
+    } catch(err) { showToast(err.message, 'danger'); }
+}
+
+async function deleteResult(id) {
+    if (!confirmDelete()) return;
+    await apiFetch(`${BASE}/results/${id}`, { method: 'DELETE' });
+    showToast('Result deleted!');
+    loadResults();
+}
+
+document.getElementById('assessmentTabs').addEventListener('shown.bs.tab', e => {
+    if (e.target.dataset.bsTarget === '#results') loadResults();
+    if (e.target.dataset.bsTarget === '#exams') loadExams();
+});
+
+async function initAssessment() {
+    if (STUDENT_VIEW) {
+        // Students only view their exam schedule (their courses) and their own results.
+        document.getElementById('examForm')?.closest('.card')?.remove();
+        document.getElementById('resultForm')?.closest('.card')?.remove();
+        document.querySelector('.card .card-header.bg-dark')?.closest('.card')?.remove(); // grade calculator (staff tool)
+        studentCourseCodes = await getStudentCourseCodes();
+        if ((!studentCourseCodes || studentCourseCodes.length === 0) && (await getRoleScopedCourses()).length > 0) {
+            studentCourseCodes = (await getRoleScopedCourses())
+                .map(c => c?.courseCode)
+                .filter(Boolean)
+                .map(code => String(code).trim().toUpperCase());
+        }
+        studentCourseCodeSet = new Set((studentCourseCodes || []).map(code => String(code).trim().toUpperCase()));
+    } else {
+        // Staff: dropdowns for course (auto-fills exam name) and students for recording marks.
+        const courses = await getRoleScopedCourses();
+        staffCourses = courses || [];
+        scopedCourseCodes = staffCourses.map(course => normalizedCode(course.courseCode)).filter(Boolean);
+        populateCourseDropdown('examCourseCode', staffCourses, 'examCourseName');
+        populateCourseDropdown('resCourseCode', staffCourses);
+        if (staffCourses.length > 0) {
+            document.getElementById('examCourseCode').value = staffCourses[0].courseCode;
+            document.getElementById('examCourseName').value = staffCourses[0].courseName || '';
+            document.getElementById('resCourseCode').value = staffCourses[0].courseCode;
+        }
+        if (isInstructor() && staffCourses.length === 0) {
+            showToast('No assigned courses found for your account. Ask admin/registrar to map courses.', 'warning');
+        }
+
+        // Start with no students until a course is selected, then auto-link.
+        populateStudentDropdown('resStudentId', []);
+        bindResultFormLinkage();
+        await refreshResultStudentsForSelectedCourse();
+    }
+    loadExams();
+}
+initAssessment();
+</script>
+</body>
+</html>
+

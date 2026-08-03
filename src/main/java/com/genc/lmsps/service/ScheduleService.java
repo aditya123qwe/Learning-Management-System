@@ -17,15 +17,11 @@ public class ScheduleService {
     private final ClassScheduleRepository scheduleRepository;
 
     public ClassSchedule createSchedule(ClassSchedule schedule) {
-        // Prevent double-booking a room at the same time
-        List<ClassSchedule> conflicts = scheduleRepository.findByRoomNumber(schedule.getRoomNumber()).stream()
-                .filter(s -> s.getDayOfWeek().equalsIgnoreCase(schedule.getDayOfWeek()))
-                .filter(s -> isTimeConflict(s, schedule))
-                .toList();
-        if (!conflicts.isEmpty()) {
-            throw new RuntimeException("Room " + schedule.getRoomNumber() +
-                    " already booked at this time on " + schedule.getDayOfWeek());
-        }
+
+        validateTimeRange(schedule);
+
+        validateRoomConflict(schedule, null);
+
         return scheduleRepository.save(schedule);
     }
 
@@ -35,8 +31,15 @@ public class ScheduleService {
     public List<ClassSchedule> getSchedulesByFaculty(String name)  { return scheduleRepository.findByFacultyName(name); }
     public List<ClassSchedule> getSchedulesByDay(String day)       { return scheduleRepository.findByDayOfWeek(day); }
 
+    
     public ClassSchedule updateSchedule(Long id, ClassSchedule updated) {
+
+        validateTimeRange(updated);
+
+        validateRoomConflict(updated, id);
+
         return scheduleRepository.findById(id).map(s -> {
+
             s.setCourseCode(updated.getCourseCode());
             s.setCourseName(updated.getCourseName());
             s.setFacultyName(updated.getFacultyName());
@@ -45,8 +48,11 @@ public class ScheduleService {
             s.setStartTime(updated.getStartTime());
             s.setEndTime(updated.getEndTime());
             s.setSemester(updated.getSemester());
+
             return scheduleRepository.save(s);
-        }).orElseThrow(() -> new RuntimeException("Schedule not found: " + id));
+
+        }).orElseThrow(() ->
+                new RuntimeException("Schedule not found: " + id));
     }
 
     public void deleteSchedule(Long id) { scheduleRepository.deleteById(id); }
@@ -56,5 +62,36 @@ public class ScheduleService {
         if (b.getStartTime() == null || b.getEndTime() == null) return false;
         return b.getStartTime().isBefore(a.getEndTime()) && b.getEndTime().isAfter(a.getStartTime());
     }
+
+    private void validateTimeRange(ClassSchedule schedule) {
+        if (schedule.getStartTime() == null || schedule.getEndTime() == null) {
+            return;
+        }
+
+        if (!schedule.getStartTime().isBefore(schedule.getEndTime())) {
+            throw new RuntimeException(
+                    "Start time must be earlier than end time");
+        }
+    }
+
+    private void validateRoomConflict(ClassSchedule schedule, Long excludeId) {
+
+        List<ClassSchedule> conflicts = scheduleRepository
+                .findByRoomNumber(schedule.getRoomNumber())
+                .stream()
+                .filter(s -> s.getDayOfWeek()
+                        .equalsIgnoreCase(schedule.getDayOfWeek()))
+                .filter(s -> excludeId == null || !s.getScheduleId().equals(excludeId))
+                .filter(s -> isTimeConflict(s, schedule))
+                .toList();
+
+        if (!conflicts.isEmpty()) {
+            throw new RuntimeException(
+                    "Room " + schedule.getRoomNumber()
+                            + " already booked at this time on "
+                            + schedule.getDayOfWeek());
+        }
+    }
+
 }
 

@@ -11,14 +11,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-/**
- * Central error handler for the whole application.
- *
- * IMPORTANT: NoResourceFoundException must NOT be caught here.
- * If we intercept it, Spring returns a JSON error instead of letting
- * the browser load the static HTML page (e.g. login.html).
- * Re-throwing it lets Spring MVC handle it with a proper 404 page.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -60,12 +52,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.error(msg));
     }
 
-    /**
-     * NoResourceFoundException is thrown when the browser requests a static file
-     * (e.g. /index.html, /css/style.css) that Spring cannot locate.
-     * Re-throwing it lets Spring return a standard 404 — NOT a JSON error body —
-     * so the browser can follow any redirect or show a normal "not found" page.
-     */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Void> handleNoResource(NoResourceFoundException ex) throws NoResourceFoundException {
         throw ex; // let Spring MVC handle it normally

@@ -1,8 +1,10 @@
 package com.genc.lmsps.service;
 
 import com.genc.lmsps.entity.AttendanceRecord;
+import com.genc.lmsps.entity.ExamResult;
 import com.genc.lmsps.entity.Student;
 import com.genc.lmsps.repository.AttendanceRepository;
+import com.genc.lmsps.repository.ExamResultRepository;
 import com.genc.lmsps.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,7 +18,8 @@ import java.util.*;
 public class AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
-    private final StudentRepository    studentRepository; // direct call — no HTTP!
+    private final StudentRepository    studentRepository;
+    private final ExamResultRepository examResultRepository;// direct call — no HTTP!
 
     public AttendanceRecord markAttendance(AttendanceRecord record) {
         populateStudentName(record);
@@ -57,18 +60,38 @@ public class AttendanceService {
 
     /** Returns attendance summary across all courses for a student. */
     public Map<String, Object> generatePerformanceReport(Long studentId) {
-        List<AttendanceRecord> records = enrich(attendanceRepository.findByStudentId(studentId));
+
+        List<AttendanceRecord> records =
+                enrich(attendanceRepository.findByStudentId(studentId));
+
         Map<String, List<AttendanceRecord>> byCourse = new LinkedHashMap<>();
-        records.forEach(r -> byCourse.computeIfAbsent(r.getCourseCode(), k -> new ArrayList<>()).add(r));
+
+        records.forEach(r ->
+                byCourse.computeIfAbsent(
+                        r.getCourseCode(),
+                        k -> new ArrayList<>()
+                ).add(r));
 
         List<Map<String, Object>> courseStats = byCourse.keySet().stream()
                 .map(code -> getAttendancePercentage(studentId, code))
                 .toList();
 
+        // Calculate Average CGPA
+        List<ExamResult> results =
+                examResultRepository.findByStudentId(studentId);
+
+        double avgCgpa = results.stream()
+                .filter(r -> r.getGpa() != null)
+                .mapToDouble(ExamResult::getGpa)
+                .average()
+                .orElse(0.0);
+
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("studentId", studentId);
         report.put("totalCoursesTracked", courseStats.size());
+        report.put("averageCgpa", Math.round(avgCgpa * 100.0) / 100.0);
         report.put("courseWiseAttendance", courseStats);
+
         return report;
     }
 
